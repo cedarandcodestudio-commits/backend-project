@@ -16,8 +16,10 @@ def create_app(config_name="development"):
     db.init_app(app)
     migrate.init_app(app, db)
 
+    from app.health import health_bp
     from app.main import main_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(health_bp)
 
     return app
