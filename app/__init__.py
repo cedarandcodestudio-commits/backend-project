@@ -18,6 +18,7 @@ def create_app(config_name="development"):
 
     from app.health import health_bp
     from app.main import main_bp
+    from app import models
 
     app.register_blueprint(main_bp)
     app.register_blueprint(health_bp)
