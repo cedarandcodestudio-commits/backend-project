@@ -1,6 +1,10 @@
 import re
 from flask import Blueprint, jsonify, request
+from sqlalchemy.exc import IntegrityError
+from werkzeug.security import generate_password_hash
 
+from app.extensions import db
+from app.models import User
 auth_bp = Blueprint("auth", __name__)
 
 
@@ -33,4 +37,22 @@ def register():
         return jsonify({"error": "password must be at least 8 characters"}), 400
     if len(password) > 128:
         return jsonify({"error": "password must be 128 characters or fewer"}), 400
-    return jsonify({"error": "not implemented"}), 501
+    
+    # Is this email already registered?
+    existing = db.session.scalar(db.select(User).filter_by(email=email))
+    if existing:
+        return jsonify({"error": "email is already registered"}), 409
+
+    # Store a hash, never the real password
+    hashed = generate_password_hash(password)
+    new_user = User(email=email, password_hash=hashed)
+
+    db.session.add(new_user)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Someone else registered this email a moment earlier
+        db.session.rollback()
+        return jsonify({"error": "email is already registered"}), 409
+
+    return jsonify({"id": new_user.id, "email": new_user.email}), 201
