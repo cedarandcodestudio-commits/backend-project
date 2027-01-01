@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from flask import Flask
-
+from app.auth import auth_bp
 from app.extensions import db, migrate
 from config import config_by_name
 
@@ -22,5 +22,5 @@ def create_app(config_name="development"):
 
     app.register_blueprint(main_bp)
     app.register_blueprint(health_bp)
-
+    app.register_blueprint(auth_bp)
     return app
