@@ -4,6 +4,7 @@ import os
 class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     JWT_SECRET = os.getenv("JWT_SECRET", "dev-default-change-me")
+    JWT_LIFETIME_MINUTES = int(os.getenv("JWT_LIFETIME_MINUTES", "15"))
     DATABASE_URL = os.getenv("DATABASE_URL")
 
 

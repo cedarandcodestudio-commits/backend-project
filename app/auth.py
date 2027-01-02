@@ -2,9 +2,14 @@ import re
 from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
+from datetime import datetime, timedelta, timezone
 
+import jwt
+from flask import current_app, jsonify, request
+from werkzeug.security import check_password_hash
 from app.extensions import db
 from app.models import User
+
 auth_bp = Blueprint("auth", __name__)
 
 
@@ -56,3 +61,27 @@ def register():
         return jsonify({"error": "email is already registered"}), 409
 
     return jsonify({"id": new_user.id, "email": new_user.email}), 201
+
+@auth_bp.route("/login", methods=["POST"])
+def login():
+    data = request.get_json(silent=True) or {}
+    email = data.get("email")
+    password = data.get("password")
+
+    if not email or not password:
+        return jsonify({"error": "Email and password are required"}), 400
+
+    user = User.query.filter_by(email=email).first()
+
+    if user is None or not check_password_hash(user.password_hash, password):
+        return jsonify({"error": "Invalid email or password"}), 401
+
+    payload = {
+        "sub": str(user.id),
+        "role": "user",
+        "exp": datetime.now(timezone.utc)
+        + timedelta(minutes=current_app.config["JWT_LIFETIME_MINUTES"]),
+    }
+
+    token = jwt.encode(payload, current_app.config["JWT_SECRET"], algorithm="HS256")
+    return jsonify({"access_token": token}), 200
