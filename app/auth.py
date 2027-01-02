@@ -1,12 +1,12 @@
 import re
-from flask import Blueprint, jsonify, request
-from sqlalchemy.exc import IntegrityError
-from werkzeug.security import generate_password_hash
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from flask import current_app, jsonify, request
-from werkzeug.security import check_password_hash
+from flask import Blueprint, current_app, g, jsonify, request
+from sqlalchemy.exc import IntegrityError
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from app.decorators import require_auth
 from app.extensions import db
 from app.models import User
 
@@ -85,3 +85,11 @@ def login():
 
     token = jwt.encode(payload, current_app.config["JWT_SECRET"], algorithm="HS256")
     return jsonify({"access_token": token}), 200
+
+@auth_bp.get("/me")
+@require_auth
+def me():
+    user = db.session.get(User, g.user_id)
+    if user is None:
+        return jsonify({"error": "Missing or invalid token"}), 401
+    return jsonify({"id": user.id, "email": user.email}), 200
